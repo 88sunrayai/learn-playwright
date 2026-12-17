@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Playhouse Box Office</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main style="max-width:420px">
+  <h1>Sign in</h1>
+  <p class="lead">Use <code>demo@playhouse.test</code> / <code>stage123</code>.</p>
+  <form id="login" class="panel" novalidate style="display:flex;flex-direction:column;gap:14px">
+    <label>Email <input type="email" name="email" autocomplete="username"></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password"></label>
+    <p id="err" class="error" role="alert"></p>
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+<script src="demo.js"></script>
+<script>
+  document.getElementById('login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(f)) });
+    const data = await res.json();
+    if (res.ok) { localStorage.setItem('user', data.name); location.href = '/demo/account.html'; }
+    else document.getElementById('err').textContent = data.error;
+  });
+</script>
+</body>
+</html>

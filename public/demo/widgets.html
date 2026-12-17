@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widgets · Playhouse Box Office</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+  <h1>Widget gallery</h1>
+  <p class="lead">One of everything a real page throws at your tests.</p>
+
+  <section aria-labelledby="h-dialogs">
+    <h2 id="h-dialogs">Dialogs</h2>
+    <div class="row">
+      <button id="b-alert">Show alert</button>
+      <button id="b-confirm">Show confirm</button>
+      <button id="b-prompt">Show prompt</button>
+    </div>
+    <p id="dialog-result" role="status" class="muted">No dialog yet.</p>
+  </section>
+
+  <section aria-labelledby="h-windows">
+    <h2 id="h-windows">New tabs and popups</h2>
+    <div class="row">
+      <a href="/demo/frame.html" target="_blank" class="btn secondary">Open seat map in a new tab</a>
+      <button id="b-popup" class="secondary">Open seat map popup</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-frame">
+    <h2 id="h-frame">Inside an iframe</h2>
+    <iframe title="Seat map" src="/demo/frame.html" width="100%" height="230" style="border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>
+  </section>
+
+  <section aria-labelledby="h-shadow">
+    <h2 id="h-shadow">Shadow DOM</h2>
+    <ticket-badge></ticket-badge>
+  </section>
+
+  <section aria-labelledby="h-drag">
+    <h2 id="h-drag">Drag and drop</h2>
+    <div class="row">
+      <span class="chip" id="chip" draggable="true">Standing ticket</span>
+      <div class="dropzone" id="zone" aria-label="Drop zone">Drop here</div>
+    </div>
+    <p id="drop-result" role="status" class="muted"></p>
+  </section>
+
+  <section aria-labelledby="h-hover">
+    <h2 id="h-hover">Hover menu</h2>
+    <div class="menu">
+      <button class="secondary" aria-haspopup="true">Help</button>
+      <div class="menu-list" role="menu">
+        <a href="#refunds" role="menuitem">Refund policy</a>
+        <a href="#access" role="menuitem">Access information</a>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-dynamic">
+    <h2 id="h-dynamic">Things that take time</h2>
+    <div class="row">
+      <button id="b-load">Load recommendations</button>
+      <button id="b-slow" disabled>Continue</button>
+      <span class="muted" id="slow-hint">The Continue button enables after 2 seconds.</span>
+    </div>
+    <div id="recs" aria-live="polite"></div>
+    <div class="row" style="margin-top:12px"><button id="b-save" class="secondary">Save preferences</button></div>
+  </section>
+
+  <section aria-labelledby="h-files">
+    <h2 id="h-files">Uploads and downloads</h2>
+    <div class="row">
+      <label>Upload poster <input type="file" id="poster"></label>
+      <p id="upload-result" role="status" class="muted"></p>
+    </div>
+    <div class="row">
+      <a class="btn secondary" href="/demo/files/program.txt" download>Download programme</a>
+      <a class="btn secondary" href="/api/export.csv">Export shows (CSV)</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-table">
+    <h2 id="h-table">Sortable table</h2>
+    <table id="shows-table">
+      <thead><tr>
+        <th aria-sort="none"><button data-sort="title">Title</button></th>
+        <th aria-sort="none"><button data-sort="genre">Genre</button></th>
+        <th aria-sort="none"><button data-sort="price">Price</button></th>
+        <th><span class="muted">Action</span></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-keys">
+    <h2 id="h-keys">Keyboard</h2>
+    <label>Press keys here <input type="text" id="keys" autocomplete="off"></label>
+    <p id="last-key" role="status" class="muted">Last key: none</p>
+  </section>
+</main>
+<script src="demo.js"></script>
+<script>
+  // Dialogs
+  const result = document.getElementById('dialog-result');
+  document.getElementById('b-alert').onclick = () => { alert('Seats are limited!'); result.textContent = 'Alert dismissed'; };
+  document.getElementById('b-confirm').onclick = () => { result.textContent = confirm('Cancel your booking?') ? 'You confirmed' : 'You declined'; };
+  document.getElementById('b-prompt').onclick = () => { const v = prompt('Your name for the guest list?', 'Guest'); result.textContent = v === null ? 'Prompt cancelled' : `Hello, ${v}`; };
+
+  // Popup
+  document.getElementById('b-popup').onclick = () => window.open('/demo/frame.html', 'seatmap', 'width=420,height=360');
+
+  // Shadow DOM
+  customElements.define('ticket-badge', class extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = `<style>button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #1b2540;background:#fff;cursor:pointer}</style>
+        <button>Reveal promo code</button> <strong id="code" hidden>STAGE-2027</strong>`;
+      root.querySelector('button').onclick = () => { root.getElementById('code').hidden = false; };
+    }
+  });
+
+  // Drag and drop
+  const zone = document.getElementById('zone');
+  document.getElementById('chip').addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'standing'));
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); zone.textContent = 'Added: Standing ticket'; document.getElementById('drop-result').textContent = 'Dropped!'; });
+
+  // Dynamic content
+  document.getElementById('b-load').onclick = () => {
+    const recs = document.getElementById('recs');
+    recs.innerHTML = '<span class="spinner" role="progressbar" aria-label="Loading"></span> Loading…';
+    setTimeout(() => { recs.innerHTML = '<ul><li>Lanterns over Delft</li><li>The Quiet Harbor</li><li>Salt and Iron</li></ul>'; }, 1200);
+  };
+  setTimeout(() => { document.getElementById('b-slow').disabled = false; document.getElementById('slow-hint').textContent = 'Continue is ready.'; }, 2000);
+  document.getElementById('b-save').onclick = () => {
+    const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = 'Preferences saved';
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3000);
+  };
+
+  // Upload
+  document.getElementById('poster').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const fd = new FormData(); fd.append('poster', file);
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    const d = await res.json();
+    document.getElementById('upload-result').textContent = `Uploaded ${d.name} (${d.size} bytes)`;
+  });
+
+  // Table
+  let rows = []; let dir = 1;
+  const tbody = document.querySelector('#shows-table tbody');
+  const draw = () => { tbody.innerHTML = rows.map((s) => `<tr><td>${s.title}</td><td>${s.genre}</td><td>$${s.price}</td><td><button class="secondary" data-id="${s.id}">Details</button></td></tr>`).join(''); };
+  fetch('/api/shows?delay=0').then((r) => r.json()).then((d) => { rows = d.shows; draw(); });
+  document.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.sort; dir = b.dataset.dir === 'asc' ? -1 : 1;
+    document.querySelectorAll('[data-sort]').forEach((o) => { o.dataset.dir = ''; o.closest('th').setAttribute('aria-sort', 'none'); });
+    b.dataset.dir = dir === 1 ? 'asc' : 'desc';
+    b.closest('th').setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+    rows.sort((a, c) => (a[k] > c[k] ? 1 : -1) * dir); draw();
+  }));
+
+  // Keyboard
+  document.getElementById('keys').addEventListener('keydown', (e) => { document.getElementById('last-key').textContent = 'Last key: ' + e.key; });
+</script>
+</body>
+</html>

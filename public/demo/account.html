@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account · Playhouse Box Office</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+  <div id="view"><p class="muted" role="status">Checking your session…</p></div>
+</main>
+<script src="demo.js"></script>
+<script>
+  (async () => {
+    const view = document.getElementById('view');
+    const res = await fetch('/api/me');
+    if (!res.ok) {
+      view.innerHTML = '<h1>Please sign in</h1><p class="lead">You need an account to see this page.</p><a class="btn" href="/demo/login.html">Go to sign in</a>';
+      return;
+    }
+    const me = await res.json();
+    view.innerHTML = `
+      <h1>Welcome back, ${me.name}</h1>
+      <p class="lead" data-testid="account-email">${me.email}</p>
+      <div class="panel"><h2 style="margin-top:0">Your tickets</h2><p class="muted">No upcoming tickets yet.</p></div>
+      <button id="logout" class="secondary">Sign out</button>`;
+    document.getElementById('logout').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      location.href = '/demo/login.html';
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playhouse Box Office</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+  <h1>Upcoming shows</h1>
+  <p class="lead">A practice site for Playwright. Everything here is fake; break it freely.</p>
+
+  <div class="toolbar" role="search">
+    <label>Search shows <input type="search" id="q" placeholder="Search by title"></label>
+    <label>Genre
+      <select id="genre">
+        <option value="">All genres</option>
+        <option>Drama</option><option>Comedy</option><option>Musical</option><option>Opera</option>
+      </select>
+    </label>
+    <label class="inline"><input type="checkbox" id="hide-sold"> Hide sold out</label>
+  </div>
+
+  <p id="status" role="status" class="muted">Loading shows…</p>
+  <div class="grid" id="show-list" data-testid="show-list" aria-label="Shows"></div>
+</main>
+<script src="demo.js"></script>
+<script>
+  const list = document.getElementById('show-list');
+  const status = document.getElementById('status');
+  const q = document.getElementById('q'), genre = document.getElementById('genre'), hide = document.getElementById('hide-sold');
+  let timer;
+
+  async function load() {
+    status.textContent = 'Loading shows…';
+    list.innerHTML = '<div class="skeleton"></div>'.repeat(3);
+    const params = new URLSearchParams();
+    if (q.value) params.set('q', q.value);
+    if (genre.value) params.set('genre', genre.value);
+    try {
+      const res = await fetch('/api/shows?' + params);
+      if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+      const data = await res.json();
+      let shows = data.shows;
+      if (hide.checked) shows = shows.filter((s) => !s.soldOut);
+      status.textContent = shows.length ? `${shows.length} shows` : 'No shows match your search.';
+      list.innerHTML = shows.map((s) => `
+        <article class="card" data-testid="show-${s.id}">
+          <span class="badge">${s.genre}</span>
+          <h3>${s.title}</h3>
+          <span class="muted">${s.venue} · ${s.date}</span>
+          <span class="price">$${s.price}</span>
+          <button ${s.soldOut ? 'disabled' : ''} data-id="${s.id}">${s.soldOut ? 'Sold out' : 'Add to cart'}</button>
+        </article>`).join('');
+      list.querySelectorAll('button[data-id]:not([disabled])').forEach((b) => b.addEventListener('click', () => {
+        Cart.add(shows.find((s) => s.id === Number(b.dataset.id)));
+      }));
+    } catch (e) {
+      list.innerHTML = '';
+      status.innerHTML = `<span role="alert" class="error">Could not load shows: ${e.message}</span> <button id="retry" class="secondary">Retry</button>`;
+      document.getElementById('retry').addEventListener('click', load);
+    }
+  }
+  q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 250); });
+  genre.addEventListener('change', load);
+  hide.addEventListener('change', load);
+  load();
+</script>
+</body>
+</html>

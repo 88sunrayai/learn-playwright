@@ -1,0 +1,21 @@
+{
+  "name": "stagecraft-playwright-guide",
+  "version": "1.0.0",
+  "description": "Interactive Playwright learning guide with a live script runner (TypeScript and Python).",
+  "scripts": {
+    "start": "node server.mjs",
+    "open": "node server.mjs --open",
+    "verify": "node scripts/verify.mjs",
+    "verify:lint": "node scripts/verify.mjs --lint-only",
+    "setup": "npx playwright install chromium"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout · Playhouse Box Office</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main style="max-width:620px">
+  <h1>Checkout</h1>
+  <p class="lead">Book tickets. Validation happens on the server, so errors appear after you submit.</p>
+
+  <form id="order" class="panel" novalidate style="display:flex;flex-direction:column;gap:14px">
+    <label>Full name <input type="text" name="name" id="name" autocomplete="off"><span class="error" id="e-name" role="alert"></span></label>
+    <label>Email address <input type="email" name="email" id="email" placeholder="you@example.com"><span class="error" id="e-email" role="alert"></span></label>
+    <label>Show <select name="showId" id="showId"><option value="">Choose a show…</option></select><span class="error" id="e-showId" role="alert"></span></label>
+    <label>Tickets <input type="number" name="tickets" id="tickets" value="2" min="1" max="8"><span class="error" id="e-tickets" role="alert"></span></label>
+    <fieldset>
+      <legend>Seat type</legend>
+      <label class="inline"><input type="radio" name="seat" value="standard" checked> Standard</label>
+      <label class="inline"><input type="radio" name="seat" value="premium"> Premium (+$20 each)</label>
+    </fieldset>
+    <label class="inline"><input type="checkbox" name="news" id="news"> Email me about new shows</label>
+    <label>Notes for the box office <textarea name="notes" id="notes"></textarea></label>
+    <label class="inline"><input type="checkbox" name="terms" id="terms"> I accept the terms and conditions</label>
+    <span class="error" id="e-terms" role="alert"></span>
+    <button type="submit">Place order</button>
+  </form>
+
+  <div id="confirmation" class="panel" role="status" hidden></div>
+</main>
+<script src="demo.js"></script>
+<script>
+  const form = document.getElementById('order');
+  const sel = document.getElementById('showId');
+  fetch('/api/shows?delay=0').then((r) => r.json()).then(({ shows }) => {
+    sel.innerHTML += shows.map((s) => `<option value="${s.id}" ${s.soldOut ? 'disabled' : ''}>${s.title} — $${s.price}${s.soldOut ? ' (sold out)' : ''}</option>`).join('');
+    const first = Cart.get()[0];
+    if (first) sel.value = first.id;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.querySelectorAll('.error').forEach((n) => (n.textContent = ''));
+    document.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
+    if (!document.getElementById('terms').checked) { document.getElementById('e-terms').textContent = 'You must accept the terms'; return; }
+    const f = new FormData(form);
+    const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(f)) });
+    const data = await res.json();
+    if (res.status === 422) {
+      for (const [k, msg] of Object.entries(data.errors)) {
+        const err = document.getElementById('e-' + k);
+        if (err) err.textContent = msg;
+        document.getElementById(k)?.setAttribute('aria-invalid', 'true');
+      }
+      return;
+    }
+    form.hidden = true;
+    const box = document.getElementById('confirmation');
+    box.hidden = false;
+    box.innerHTML = `<h2 style="margin-top:0">Order confirmed</h2><p>Order <strong data-testid="order-id">${data.id}</strong>: ${data.tickets} × ${data.show} (${data.seat}). Total <strong>$${data.total}</strong>.</p>`;
+    Cart.clear();
+  });
+</script>
+</body>
+</html>

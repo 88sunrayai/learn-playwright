@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seat map</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body style="padding:16px">
+  <h1 style="font-size:22px">Seat map</h1>
+  <p class="muted">Pick your seat in row A.</p>
+  <div class="row" role="group" aria-label="Row A">
+    <button class="seat secondary" aria-pressed="false">A1</button>
+    <button class="seat secondary" aria-pressed="false">A2</button>
+    <button class="seat secondary" aria-pressed="false">A3</button>
+    <button class="seat secondary" aria-pressed="false">A4</button>
+  </div>
+  <p id="picked" role="status">Selected: none</p>
+  <script>
+    const seats = [...document.querySelectorAll('.seat')];
+    seats.forEach((b) => b.addEventListener('click', () => {
+      seats.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      document.getElementById('picked').textContent = 'Selected: ' + b.textContent;
+    }));
+  </script>
+</body>
+</html>
